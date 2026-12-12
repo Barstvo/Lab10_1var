@@ -1,111 +1,111 @@
 ﻿#include <iostream>
+#include <clocale>
 using namespace std;
 
 int main() {
     setlocale(LC_ALL, "Russian");
-    const int l = 3000;
-    const int ord_count = 4;
+    const int l = 3000, ord_count = 20, max_items = 100, max_name = 100;
 
     cout << "Введите строку цен : ";
-    char str[l], str1[l];
+    char str[l], clstr[l];
     if (!cin.getline(str, l)) return 0;
-    int i1 = 0;
-    for (int i = 0; str[i] != '\0' && i1 < l - 1; ++i) {
-        char a = str[i];
-        if (a != ' ' && a != '\t' && a != '\r') {
-            str1[i1++] = a;
-        }
+
+    int clen = 0;
+    for (int i = 0; str[i] != '\0' && clen < l - 1; ++i) {
+        if (str[i] > 32) clstr[clen++] = str[i];
     }
-    str1[i1] = '\0';
+    clstr[clen] = '\0';
+
+    char names[max_items][max_name];
+    int prices[max_items];
+    int item_count = 0;
+
+    for (int p = 0; p < clen && item_count < max_items; ) {
+        while (p < clen && clstr[p] == ',') ++p;
+        if (p >= clen) break;
+        int end = p, c = -1;
+        while (end < clen && clstr[end] != ',') {
+            if (clstr[end] == ':' && c == -1) c = end;
+            ++end;
+        }
+        if (c > p) {
+            int nlen = c - p;
+            if (nlen >= max_name) nlen = max_name - 1;
+            for (int k = 0; k < nlen; ++k) names[item_count][k] = clstr[p + k];
+            names[item_count][nlen] = '\0';
+
+            int val = 0;
+            for (int k = c + 1; k < end && clstr[k] >= '0' && clstr[k] <= '9'; ++k) {
+                val = val * 10 + (clstr[k] - '0');
+            }
+            prices[item_count++] = val;
+        }
+        p = end + 1;
+    }
 
     cout << "Введите заказы от столовых (" << ord_count << " строк):\n";
-    char ord[l];
-    int ordi = 0;
+    char r[l];
+    int rl = 0;
     int mcost = -1;
-    for (int i = 0; i < ord_count; ++i) {
-        char ordch[l], ordch1[l];
-        if (!cin.getline(ordch, l)) break;
 
-        int ch_l = 0, ckob = -1;
-        for (int j = 0; ordch[j] != '\0' && ch_l < l - 1; ++j) {
-            char a = ordch[j];
-            if (a != ' ' && a != '\t' && a != '\r') {
-                if (a == ')' && ckob == -1) ckob = ch_l;
-                ordch1[ch_l++] = a;
+    for (int i = 0; i < ord_count && cin.getline(str, l); ++i) {
+        int len = 0, paren = -1;
+        for (int j = 0; str[j] != '\0' && len < l - 1; ++j) {
+            if (str[j] > 32) {
+                if (str[j] == ')' && paren == -1) paren = len;
+                clstr[len++] = str[j];
             }
         }
-        ordch1[ch_l] = '\0';
+        clstr[len] = '\0';
+        if (paren <= 0) continue;
 
-        int result = 0, post = 0;
-        if (ckob != -1) {
-            post = ckob + 1;
-        }
+        int cost = 0;
+        for (int p = paren + 1; p < len; ) {
+            while (p < len && clstr[p] == ',') ++p;
+            if (p >= len) break;
 
-        while (post < ch_l) {
-            while (post < ch_l && ordch1[post] == ',') ++post;
-            if (post >= ch_l) break;
-
-            int enditem = post, dv = -1;
-            while (enditem < ch_l && ordch1[enditem] != ',') {
-                if (ordch1[enditem] == ':' && dv == -1) dv = enditem;
-                ++enditem;
+            int end = p, c = -1;
+            while (end < len && clstr[end] != ',') {
+                if (clstr[end] == ':' && c == -1) c = end;
+                ++end;
             }
 
-            if (dv != -1 && dv > post) {
-                int namel = dv - post;
-                int kg = 0;
-                for (int k = dv + 1; k < enditem && ordch1[k] >= '0' && ordch1[k] <= '9'; ++k) {
-                    kg = kg * 10 + (ordch1[k] - '0');
+            if (c > p) {
+                int nlen = c - p, kg = 0;
+                for (int k = c + 1; k < end && clstr[k] >= '0' && clstr[k] <= '9'; ++k) {
+                    kg = kg * 10 + (clstr[k] - '0');
                 }
 
-                int iname = 0;
-                while (iname < i1) {
-                    while (iname < i1 && str1[iname] == ',') ++iname;
-                    if (iname >= i1) break;
-
-                    int dvname = iname, pcol = -1;
-                    while (dvname < i1 && str1[dvname] != ',') {
-                        if (str1[dvname] == ':' && pcol == -1) pcol = dvname;
-                        ++dvname;
+                for (int m = 0; m < item_count; ++m) {
+                    int k = 0;
+                    while (k < nlen && names[m][k] != '\0' &&
+                        clstr[p + k] == names[m][k]) {
+                        ++k;
                     }
-
-                    if (pcol != -1 && (pcol - iname) == namel) {
-                        bool same = true;
-                        int k = 0;
-                        while (k < namel && same) {
-                            if (ordch1[post + k] != str1[iname + k]) same = false;
-                            ++k;
-                        }
-                        if (same) {
-                            int price = 0;
-                            for (int m = pcol + 1; m < dvname && str1[m] >= '0' && str1[m] <= '9'; ++m) {
-                                price = price * 10 + (str1[m] - '0');
-                            }
-                            result += kg * price;
-                            break;
-                        }
+                    if (k == nlen && names[m][k] == '\0') {
+                        cost += kg * prices[m];
+                        break;
                     }
-                    iname = dvname + 1;
                 }
             }
-            post = enditem + 1;
+            p = end + 1;
         }
 
-        if (ckob > 0 && (result > mcost || result == mcost)) {
-            if (result > mcost) {
-                mcost = result;
-                ordi = 0;
+        if (cost > mcost || cost == mcost) {
+            if (cost > mcost) {
+                mcost = cost;
+                rl = 0;
             }
-            else if (ordi > 0 && ordi < l - 1) {
-                ord[ordi++] = ' ';
+            else if (rl > 0 && rl < l - 1) {
+                r[rl++] = ' ';
             }
-            for (int k = 0; k < ckob && ordi < l - 1; ++k) {
-                ord[ordi++] = ordch1[k];
+            for (int k = 0; k < paren && rl < l - 1; ++k) {
+                r[rl++] = clstr[k];
             }
-            ord[ordi] = '\0';
+            r[rl] = '\0';
         }
     }
 
-    cout << "Столовые с максимальной стоимостью заказа: " << ord << "\n";
+    cout << "Столовые с максимальной стоимостью заказа: " << r << "\n";
     return 0;
 }
